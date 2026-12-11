@@ -6,8 +6,11 @@
 jobs.json is one array with a record per line. Each record is a compact positional list,
 with repeated strings (companies, skills, categories...) stored once in meta.json:
 
-  [source, id, title, company, pay_min, pay_max, [categories], level, [types], location,
-   posted, [skills], link, min_years_exp, applicants, is_agency]
+  [source, "", title, company, pay_min, pay_max, [categories], level, [types], location,
+   posted, [skills], "", min_years_exp, applicants, is_agency]
+
+links.json holds [id, link] for each record, in the same order. It is a separate file that
+the page loads only when someone opens a listing, which keeps the first load smaller.
 
 Pay is monthly SGD. Values outside a plausible range (S$500-150,000 a month) are dropped
 as data-entry errors.
@@ -147,12 +150,20 @@ def build(db: str | Path, out: str | Path, active_days: int = 3) -> dict:
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    links = [[rec[1], rec[12]] for rec in records]
+    for rec in records:
+        rec[1] = rec[12] = ""
+
+    def dump(path: Path, rows: list) -> None:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("[\n")
+            f.write(",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":"))
+                               for r in rows))
+            f.write("\n]\n")
+
     jobs_path = out / "jobs.json"
-    with open(jobs_path, "w", encoding="utf-8") as f:
-        f.write("[\n")
-        f.write(",\n".join(json.dumps(rec, ensure_ascii=False, separators=(",", ":"))
-                           for rec in records))
-        f.write("\n]\n")
+    dump(jobs_path, records)
+    dump(out / "links.json", links)
 
     tracked = [dict(r) for r in c.execute(
         """SELECT source, COUNT(*) AS runs, MAX(started_at) AS last_run, error

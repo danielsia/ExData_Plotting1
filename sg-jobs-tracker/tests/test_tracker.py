@@ -210,6 +210,9 @@ class PipelineTests(unittest.TestCase):
             store.close()
             meta = build(Path(d) / "t.db", Path(d) / "app")
             jobs = json.loads((Path(d) / "app" / "jobs.json").read_text(encoding="utf-8"))
+            links = json.loads((Path(d) / "app" / "links.json").read_text(encoding="utf-8"))
+            for r, (sid, link) in zip(jobs, links):
+                r[1], r[12] = sid, link
             self.assertEqual(meta["count"], 3)
             self.assertTrue((Path(d) / "app" / "index.html").exists())
             rec = next(r for r in jobs if r[0] == 0 and r[2] == "Senior Data Engineer")

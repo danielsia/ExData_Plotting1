@@ -122,6 +122,7 @@ code{background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:any
       <section class="panel" aria-labelledby="sk-h">
         <h2 id="sk-h">Skills in demand, and what they pay</h2>
         <p class="note">Most-asked skills in the roles shown. Bars count roles; the pink band spans the middle half of advertised monthly pay, the tick marks the median. Click a skill to filter by it.</p>
+        <span class="tog" style="margin:-6px 0 6px"><input type="checkbox" id="hideGeneric"><label for="hideGeneric" style="display:inline;color:var(--ink);font-size:15px">Hide generic skills like “Team Player” and “Communication”</label></span>
         <div id="skills"></div>
       </section>
       <div>
@@ -174,8 +175,9 @@ const money = n => n == null || isNaN(n) ? '—' : 'S$' + fmt(n);
 const kfmt = n => n == null || isNaN(n) ? '—' : n >= 1000 ? 'S$' + (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, '') + 'k' : 'S$' + fmt(n);
 const SRC_NAME = {mcf: 'MyCareersFuture', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', adzuna: 'Adzuna'};
 const KEY = 'sgjobs.filters.v1';
-const DEF = {q: '', cat: -1, level: -1, type: -1, minPay: 0, src: 'all', payOnly: false, noAgency: false, skills: [], sort: 'new'};
-let M, J, MID, HAY, NEW, snapDay, state = {...DEF}, shown = 50, F = [], open = new Set();
+const DEF = {q: '', cat: -1, level: -1, type: -1, minPay: 0, src: 'all', payOnly: false, noAgency: false, skills: [], sort: 'new', hideGeneric: true};
+const GENERIC = new Set(['interpersonal skills','able to work independently','team player','teamwork','leadership','communication','communication skills','good communication skills','written communication','verbal communication','multitasking','time management','attention to detail','work in a fast paced environment','problem solving','organisational skills','organizational skills','physical fitness','self-motivated','adaptability','critical thinking','analytical skills','positive attitude','willingness to learn','collaboration','flexibility','creativity','initiative','independence','ability to work independently','work independently','interpersonal communication','team management','team leadership','teamwork & collaboration','hardworking','responsible','detail oriented','customer satisfaction','people management']);
+let M, J, MID, HAY, NEW, LINKS, linksP, GEN, snapDay, state = {...DEF}, shown = 50, F = [], open = new Set();
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 
@@ -201,10 +203,12 @@ async function load() {
   J = JSON.parse(text);
   prepare(); fillControls(); applyState(); update();
   $('#loading').hidden = true; $('#app').hidden = false;
+  setTimeout(getLinks, 2500);   // links are only needed once a row is opened
 }
 
 function prepare() {
   MID = new Float64Array(J.length); HAY = new Array(J.length); NEW = new Uint8Array(J.length);
+  GEN = new Uint8Array(M.skills.length); M.skills.forEach((s, i) => { if (GENERIC.has(s.toLowerCase())) GEN[i] = 1; });
   snapDay = (M.generated_at || '').slice(0, 10);
   const snapT = Date.parse(snapDay + 'T00:00:00Z');
   J.forEach((r, i) => {
@@ -236,7 +240,7 @@ function fillControls() {
 
 function applyState() {
   $('#q').value = state.q; ['cat', 'level', 'type', 'minPay', 'src', 'sort'].forEach(k => { $('#' + k).value = String(state[k]); if ($('#' + k).selectedIndex < 0) { state[k] = DEF[k]; $('#' + k).value = String(DEF[k]); } });
-  $('#payOnly').checked = state.payOnly; $('#noAgency').checked = state.noAgency;
+  $('#payOnly').checked = state.payOnly; $('#noAgency').checked = state.noAgency; $('#hideGeneric').checked = state.hideGeneric !== false;
   state.skills = state.skills.filter(s => s >= 0 && s < M.skills.length);
 }
 
@@ -276,6 +280,7 @@ function drawSkills(mids) {
   const cnt = new Int32Array(M.skills.length);
   for (const i of F) for (const s of J[i][11]) cnt[s]++;
   state.skills.forEach(s => cnt[s] = 0);
+  if (state.hideGeneric) cnt.forEach((_, s) => { if (GEN[s]) cnt[s] = 0; });
   const top = [...cnt.keys()].filter(s => cnt[s] > 0).sort((a, b) => cnt[b] - cnt[a]).slice(0, 20);
   if (!top.length) { $('#skills').innerHTML = '<p class="empty">No skills listed for these roles.</p>'; return; }
   const pays = new Map(top.map(s => [s, []]));
@@ -350,9 +355,12 @@ function order() {
   return A;
 }
 
-function link(r) {
-  const src = M.sources[r[0]];
-  return src === 'mcf' && !/^https?:/.test(r[12]) ? M.mcf_job_prefix + r[12] + r[1] : r[12];
+const getLinks = () => linksP ||= fetch('links.json').then(r => r.json()).then(x => { LINKS = x; drawRows(); }).catch(() => { LINKS = []; drawRows(); });
+function link(i) {
+  if (!LINKS) { getLinks(); return null; }
+  const [id, l] = LINKS[i] || ['', ''], src = M.sources[J[i][0]];
+  if (!l && !id) return '';
+  return src === 'mcf' && !/^https?:/.test(l) ? M.mcf_job_prefix + l + id : l;
 }
 
 function drawRows() {
@@ -369,7 +377,7 @@ function drawRows() {
         r[13] != null && `Experience: ${r[13]}+ years`, r[6].length && `Category: ${r[6].map(c => M.categories[c]).join(', ')}`, `Source: ${SRC_NAME[src] || src}`].filter(Boolean);
       h += `<tr class="det"><td colspan="5" data-l=""><div>${facts.map(esc).join(' · ')}</div>
         <div class="chips">${r[11].slice(0, 24).map(s => `<span class="chip" role="button" tabindex="0" data-add="${s}">${esc(M.skills[s])}</span>`).join('')}</div>
-        <a href="${esc(link(r))}" target="_blank" rel="noopener">Open the listing on ${esc(SRC_NAME[src] === 'MyCareersFuture' ? 'MyCareersFuture' : M.companies[r[3]] + "'s career page")} ↗</a></td></tr>`;
+        ${(u => u === null ? '<span class="co">Loading link…</span>' : u ? `<a href="${esc(u)}" target="_blank" rel="noopener">Open the listing on ${esc(src === 'mcf' ? 'MyCareersFuture' : M.companies[r[3]] + "'s career page")} ↗</a>` : '')(link(i))}</td></tr>`;
     }
     return h;
   }).join('');
@@ -383,6 +391,7 @@ $('#q').addEventListener('input', e => set('q', e.target.value));
 ['cat', 'level', 'type', 'minPay', 'src'].forEach(k => $('#' + k).addEventListener('change', e => set(k, k === 'src' ? e.target.value : +e.target.value, true)));
 $('#payOnly').addEventListener('change', e => set('payOnly', e.target.checked, true));
 $('#noAgency').addEventListener('change', e => set('noAgency', e.target.checked, true));
+$('#hideGeneric').addEventListener('change', e => { state.hideGeneric = e.target.checked; save(); const m = sorted(F.map(i => MID[i]).filter(x => !isNaN(x))); drawSkills(m); });
 $('#sort').addEventListener('change', e => { state.sort = e.target.value; save(); shown = 50; drawRows(); });
 $('#filters').addEventListener('submit', e => e.preventDefault());
 const addSkill = s => { if (s >= 0 && !state.skills.includes(s)) { state.skills = [...state.skills, s]; set('skills', state.skills, true); } };

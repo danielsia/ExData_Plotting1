@@ -36,7 +36,8 @@ cd app && python3 -m http.server 8000            # open http://localhost:8000
 
 ### The app
 
-`build-app` writes `index.html`, `meta.json` and `jobs.json` into a folder. Serve the folder
+`build-app` writes `index.html`, `meta.json`, `jobs.json` and `links.json` (loaded only when a
+listing is opened) into a folder. Serve the folder
 with any static web server; opening `index.html` straight from disk won't load the data.
 Everything runs in the browser:
 
@@ -47,6 +48,8 @@ Everything runs in the browser:
 * Pay histogram, top employers with median pay, and pay by job category.
 * The list of roles, sortable by newest, highest pay, or most or fewest applicants. Click a role
   for its skills, location, experience and a link to the original listing.
+* Generic skills ("Team Player", "Communication"...) are hidden from the skills chart by
+  default; untick the box to see them.
 * Filters are remembered in the browser.
 
 The data is a snapshot from the last `fetch`. Re-run `fetch` then `build-app` to refresh it.
