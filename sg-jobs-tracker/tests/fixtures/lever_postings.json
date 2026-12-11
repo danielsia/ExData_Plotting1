@@ -1,0 +1,25 @@
+[
+  {
+    "id": "0f1e2d3c-aaaa-bbbb-cccc-1234567890ab",
+    "text": "Senior Product Designer",
+    "hostedUrl": "https://jobs.lever.co/examplemusic/0f1e2d3c-aaaa-bbbb-cccc-1234567890ab",
+    "applyUrl": "https://jobs.lever.co/examplemusic/0f1e2d3c-aaaa-bbbb-cccc-1234567890ab/apply",
+    "createdAt": 1764979200000,
+    "country": "SG",
+    "workplaceType": "hybrid",
+    "categories": {"commitment": "Full-time", "department": "Design", "team": "Product Design", "location": "Singapore", "allLocations": ["Singapore"]},
+    "descriptionPlain": "Design end-to-end experiences for listeners in APAC.",
+    "lists": [{"text": "What you'll need", "content": "<li>Figma expertise</li><li>UX research</li>"}],
+    "additionalPlain": "Hybrid working.",
+    "salaryRange": {"currency": "SGD", "interval": "per-year-salary", "min": 120000, "max": 160000}
+  },
+  {
+    "id": "99999999-aaaa-bbbb-cccc-1234567890ab",
+    "text": "Data Scientist",
+    "hostedUrl": "https://jobs.lever.co/examplemusic/99999999-aaaa-bbbb-cccc-1234567890ab",
+    "createdAt": 1764979200000,
+    "country": "SE",
+    "categories": {"commitment": "Full-time", "location": "Stockholm", "allLocations": ["Stockholm"]},
+    "descriptionPlain": "Python and SQL."
+  }
+]

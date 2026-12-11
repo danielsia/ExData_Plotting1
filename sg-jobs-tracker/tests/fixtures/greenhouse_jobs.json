@@ -1,0 +1,27 @@
+{
+  "jobs": [
+    {
+      "id": 7000001,
+      "title": "Backend Engineer, Payments",
+      "updated_at": "2026-12-05T10:00:00-05:00",
+      "first_published": "2026-11-20T09:00:00-05:00",
+      "absolute_url": "https://job-boards.greenhouse.io/examplepay/jobs/7000001",
+      "location": {"name": "Singapore"},
+      "company_name": "ExamplePay",
+      "content": "&lt;p&gt;Work on Golang and Kubernetes services. Experience with PostgreSQL &amp;amp; Kafka.&lt;/p&gt;&lt;p&gt;Salary: SGD 9,000 - 13,000 per month.&lt;/p&gt;",
+      "departments": [{"id": 1, "name": "Engineering"}],
+      "offices": [{"id": 10, "name": "Singapore", "location": "Singapore"}]
+    },
+    {
+      "id": 7000002,
+      "title": "Account Executive",
+      "updated_at": "2026-12-01T10:00:00-05:00",
+      "absolute_url": "https://job-boards.greenhouse.io/examplepay/jobs/7000002",
+      "location": {"name": "Dublin, Ireland"},
+      "content": "&lt;p&gt;Salesforce experience.&lt;/p&gt;",
+      "departments": [{"name": "Sales"}],
+      "offices": [{"name": "Dublin"}]
+    }
+  ],
+  "meta": {"total": 2}
+}

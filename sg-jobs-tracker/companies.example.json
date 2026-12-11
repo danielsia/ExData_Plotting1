@@ -1,0 +1,12 @@
+{
+  "_comment": "Companies whose career pages you want to track. Key = slug from the company's job-board URL, value = display name. Copy to companies.json and edit. These examples are illustrative: check each slug opens in a browser (e.g. https://boards-api.greenhouse.io/v1/boards/stripe/jobs) before relying on it.",
+  "greenhouse": {
+    "stripe": "Stripe"
+  },
+  "lever": {
+    "spotify": "Spotify"
+  },
+  "ashby": {
+    "openai": "OpenAI"
+  }
+}

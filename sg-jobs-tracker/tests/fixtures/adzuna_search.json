@@ -1,0 +1,34 @@
+{
+  "count": 2,
+  "mean": 96000,
+  "results": [
+    {
+      "id": "4987654321",
+      "title": "<strong>Data</strong> Engineer (AWS)",
+      "description": "We are looking for a Data Engineer with Python, AWS and Kafka experience to build pipelines for our ...",
+      "created": "2026-12-09T03:21:10Z",
+      "redirect_url": "https://www.adzuna.sg/details/4987654321",
+      "salary_min": 84000,
+      "salary_max": 120000,
+      "salary_is_predicted": "0",
+      "contract_type": "permanent",
+      "contract_time": "full_time",
+      "company": {"display_name": "Acme Analytics Pte Ltd"},
+      "location": {"display_name": "Central, Singapore", "area": ["Singapore", "Central"]},
+      "category": {"label": "IT Jobs", "tag": "it-jobs"}
+    },
+    {
+      "id": "4987650000",
+      "title": "Marketing Executive",
+      "description": "Digital Marketing and SEO role ...",
+      "created": "2026-12-10T01:00:00Z",
+      "redirect_url": "https://www.adzuna.sg/details/4987650000",
+      "salary_min": 48000,
+      "salary_max": 48000,
+      "salary_is_predicted": "1",
+      "company": {"display_name": "Brightside Media"},
+      "location": {"display_name": "Singapore"},
+      "category": {"label": "PR, Advertising & Marketing Jobs"}
+    }
+  ]
+}

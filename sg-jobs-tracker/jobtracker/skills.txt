@@ -1,0 +1,158 @@
+# Skills vocabulary for extracting skills from job descriptions.
+# One skill per line. The first name is what gets recorded; names after "|" are aliases.
+# Matching ignores case and respects word boundaries (so "Java" won't match "JavaScript").
+# Deliberately left out: ambiguous one-letter or common-word names like "C", "R" and "Go".
+# Add them with a qualifier instead (e.g. "Golang").
+
+# --- Languages
+Python
+Java
+JavaScript | JS
+TypeScript
+C++
+C#
+Golang
+Rust
+Kotlin
+Swift
+Scala
+Ruby
+PHP
+SQL
+Bash | Shell scripting
+MATLAB
+SAS
+VBA
+
+# --- Web / mobile
+React | React.js | ReactJS
+Angular
+Vue | Vue.js
+Next.js
+Node.js | NodeJS
+Django
+Flask
+FastAPI
+Spring Boot | Spring
+.NET | ASP.NET
+GraphQL
+REST API | RESTful | REST APIs
+Android
+iOS
+Flutter
+React Native
+HTML
+CSS
+
+# --- Data / ML
+Pandas
+NumPy
+Spark | Apache Spark | PySpark
+Hadoop
+Kafka | Apache Kafka
+Airflow | Apache Airflow
+dbt
+Snowflake
+Databricks
+BigQuery
+Redshift
+Tableau
+Power BI | PowerBI
+Looker
+Excel | Microsoft Excel
+Machine Learning | ML
+Deep Learning
+NLP | Natural Language Processing
+Computer Vision
+TensorFlow
+PyTorch
+scikit-learn | sklearn
+LLM | LLMs | Large Language Models
+Generative AI | GenAI
+Statistics
+Data Analysis | Data Analytics
+Data Visualization | Data Visualisation
+ETL
+Data Modeling | Data Modelling
+
+# --- Databases
+PostgreSQL | Postgres
+MySQL
+SQL Server | MSSQL
+Oracle
+MongoDB
+Redis
+Elasticsearch
+DynamoDB
+Cassandra
+
+# --- Cloud / DevOps
+AWS | Amazon Web Services
+Azure | Microsoft Azure
+GCP | Google Cloud | Google Cloud Platform
+Docker
+Kubernetes | k8s
+Terraform
+Ansible
+Jenkins
+GitHub Actions
+GitLab CI
+CI/CD
+Linux
+Git
+Microservices
+Prometheus
+Grafana
+
+# --- Security
+Cybersecurity | Cyber Security
+SIEM
+Penetration Testing | Pentesting
+ISO 27001
+IAM | Identity and Access Management
+
+# --- Enterprise / business systems
+SAP
+Salesforce
+ServiceNow
+Workday
+JIRA
+Confluence
+
+# --- Ways of working
+Agile
+Scrum
+Kanban
+Project Management
+Product Management
+Stakeholder Management
+Business Analysis
+UX | User Experience
+UI Design
+Figma
+
+# --- Finance / accounting
+Accounting
+Financial Analysis
+Financial Modelling | Financial Modeling
+Audit | Auditing
+Taxation | Tax
+IFRS | SFRS
+Risk Management
+Compliance
+AML | Anti-Money Laundering
+KYC
+
+# --- Certifications
+PMP
+CPA
+CFA
+ACCA
+
+# --- Other in-demand
+Digital Marketing
+SEO
+Sales
+Customer Service
+Communication Skills
+Mandarin
