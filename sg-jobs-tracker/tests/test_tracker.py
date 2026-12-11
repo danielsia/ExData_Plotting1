@@ -66,6 +66,19 @@ class NormalizeTests(unittest.TestCase):
         self.assertEqual(salary_from_text("S$120k–150k p.a."), (120000, 150000, "year"))
         self.assertEqual(salary_from_text("up to S$6500"), (6500, None, "month"))
         self.assertEqual(salary_from_text("no salary here"), (None, None, None))
+        # Real false positives seen in live data:
+        self.assertEqual(salary_from_text("market projected to hit US$175 trillion"),
+                         (None, None, None))
+        self.assertEqual(salary_from_text("raised SGD 260 million"), (None, None, None))
+
+    def test_strip_boilerplate(self):
+        from jobtracker.normalize import strip_boilerplate
+        about = "About us: we are a leading cybersecurity and compliance company."
+        docs = [f"{about}\nRole {i}: build things with Python." for i in range(6)]
+        out = strip_boilerplate(docs)
+        self.assertNotIn("cybersecurity", out[0])
+        self.assertIn("Python", out[0])
+        self.assertEqual(strip_boilerplate(docs[:2]), docs[:2])   # too few to judge
 
     def test_to_monthly(self):
         self.assertEqual(to_monthly(120000, "year"), 10000)
@@ -183,6 +196,30 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(store.export_csv(out), 4)
             self.assertIn("Apache Spark", out.read_text(encoding="utf-8"))
             store.close()
+
+    def test_build_app(self):
+        from jobtracker.app import build
+        with tempfile.TemporaryDirectory() as d:
+            store = Store(Path(d) / "t.db")
+            store.upsert_jobs(mcf.fetch(max_pages=1,
+                                        http_get=fake_get({"/v2/jobs": load("mcf_jobs.json")})))
+            gh = list(ats.fetch_greenhouse(
+                "examplepay", "ExamplePay",
+                http_get=fake_get({"greenhouse.io": load("greenhouse_jobs.json")})))
+            store.upsert_jobs(gh)
+            store.close()
+            meta = build(Path(d) / "t.db", Path(d) / "app")
+            jobs = json.loads((Path(d) / "app" / "jobs.json").read_text(encoding="utf-8"))
+            self.assertEqual(meta["count"], 3)
+            self.assertTrue((Path(d) / "app" / "index.html").exists())
+            rec = next(r for r in jobs if r[0] == 0 and r[2] == "Senior Data Engineer")
+            self.assertEqual((rec[4], rec[5]), (7000, 10000))
+            self.assertEqual(meta["companies"][rec[3]], "Acme Analytics Pte. Ltd.")  # tidied caps
+            # MCF link is stored without its prefix and job id; the page rebuilds it.
+            self.assertEqual(meta["mcf_job_prefix"] + rec[12] + rec[1],
+                             "https://www.mycareersfuture.gov.sg/job/information-technology/"
+                             "senior-data-engineer-acme-analytics-a1b2c3d4e5f60718293a4b5c6d7e8f90")
+            self.assertIn("Apache Spark", [meta["skills"][i] for i in rec[11]])
 
     def test_cli_report_runs(self):
         with tempfile.TemporaryDirectory() as d:

@@ -3,6 +3,7 @@
   python -m jobtracker fetch  --query "data engineer" --sources mcf,adzuna,ats
   python -m jobtracker report --keyword engineer
   python -m jobtracker export --out jobs.csv
+  python -m jobtracker build-app --out app
 """
 
 from __future__ import annotations
@@ -21,16 +22,33 @@ from .store import Store, utcnow
 ALL_SOURCES = ("mcf", "adzuna", "ats")
 
 
-def _run(store: Store, label: str, query: str | None, produce: Callable[[], Iterable[Job]]) -> None:
+def _run(store: Store, label: str, query: str | None, produce: Callable[[], Iterable[Job]],
+         batch: int = 500) -> None:
+    """Save in batches so a failure late in a long fetch keeps everything before it."""
     started = utcnow()
+    seen = new = 0
+    buf: list[Job] = []
     try:
-        seen, new = store.upsert_jobs(produce())
+        for job in produce():
+            buf.append(job)
+            if len(buf) >= batch:
+                s, n = store.upsert_jobs(buf, now=started)
+                seen, new, buf = seen + s, new + n, []
+        if buf:
+            s, n = store.upsert_jobs(buf, now=started)
+            seen, new = seen + s, new + n
     except Exception as e:  # keep going with the other sources
-        print(f"  ✗ {label}: {e}", file=sys.stderr)
-        store.log_run(label, query, 0, 0, error=str(e), started_at=started)
+        print(f"  ✗ {label}: {e} (kept {seen} saved before the error)", file=sys.stderr)
+        store.log_run(label, query, seen, new, error=str(e), started_at=started)
         return
     store.log_run(label, query, seen, new, started_at=started)
     print(f"  ✓ {label}: {seen} listings ({new} new)")
+
+
+def _mcf_progress(page: int, total: int | None) -> None:
+    if page == 1 or page % 25 == 0:
+        pages = f"/{-(-total // 100)}" if total else ""
+        print(f"    mcf page {page}{pages} (total listings: {total})", flush=True)
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -39,14 +57,15 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     if unknown:
         print(f"Unknown source(s): {', '.join(sorted(unknown))}", file=sys.stderr)
         return 2
-    store = Store(args.db)
+    store = Store(args.db, keep_raw=args.keep_raw)
     q = args.query
     print(f"Fetching into {args.db} ...")
 
     if "mcf" in sources:
-        _run(store, "mcf", q, lambda: mcf.fetch(q, max_pages=args.max_pages))
+        _run(store, "mcf", q, lambda: mcf.fetch(q, max_pages=args.max_pages,
+                                                progress=_mcf_progress))
     if "adzuna" in sources:
-        _run(store, "adzuna", q, lambda: adzuna.fetch(q, max_pages=args.max_pages,
+        _run(store, "adzuna", q, lambda: adzuna.fetch(q, max_pages=args.max_pages or 20,
                                                       country=args.adzuna_country))
     if "ats" in sources:
         cfg_path = Path(args.companies)
@@ -120,6 +139,16 @@ def cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build_app(args: argparse.Namespace) -> int:
+    from .app import build
+    meta = build(args.db, args.out, active_days=args.active_days)
+    mb = meta["jobs_bytes"] / 1e6
+    print(f"Built {args.out}/ with {meta['count']:,} listings ({mb:.1f} MB of data).")
+    print(f"Open it with:  cd {args.out} && python3 -m http.server 8000   "
+          f"then visit http://localhost:8000")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="jobtracker", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -131,12 +160,15 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--sources", default="mcf,ats",
                    help=f"comma list of {','.join(ALL_SOURCES)} (default: mcf,ats)")
     f.add_argument("--max-pages", type=int, default=3,
-                   help="pages per search source (mcf: 100/page, adzuna: 50/page)")
+                   help="pages per search source (mcf: 100/page, adzuna: 50/page); "
+                        "0 = all pages (mcf only)")
     f.add_argument("--companies", default="companies.json",
                    help="company career-page config for the ats source")
     f.add_argument("--all-locations", action="store_true",
                    help="ats: keep non-Singapore openings too")
     f.add_argument("--adzuna-country", default="sg")
+    f.add_argument("--keep-raw", action="store_true",
+                   help="also store each source record as JSON (much larger database)")
     f.set_defaults(func=cmd_fetch)
 
     r = sub.add_parser("report", help="print skills / companies / salary summary")
@@ -152,6 +184,11 @@ def build_parser() -> argparse.ArgumentParser:
     e = sub.add_parser("export", help="write every listing to CSV")
     e.add_argument("--out", default="jobs.csv")
     e.set_defaults(func=cmd_export)
+    b = sub.add_parser("build-app", help="build the dashboard web app from the database")
+    b.add_argument("--out", default="app", help="output folder (default: app)")
+    b.add_argument("--active-days", type=int, default=3,
+                   help="include listings seen within N days of the latest fetch")
+    b.set_defaults(func=cmd_build_app)
     return p
 
 

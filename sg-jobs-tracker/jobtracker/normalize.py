@@ -88,7 +88,7 @@ def fill_monthly_sgd(job) -> None:
 
 _NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
 _SALARY_TEXT_RE = re.compile(
-    rf"(?:SGD|S\$)\s*(?P<lo>{_NUM})\s*(?P<lok>[kK])?"
+    rf"(?<![A-Za-z])(?:SGD|S\$)\s*(?P<lo>{_NUM})\s*(?P<lok>[kK])?"
     rf"(?:\s*(?:-|–|—|to)\s*(?:SGD|S\$)?\s*(?P<hi>{_NUM})\s*(?P<hik>[kK])?)?"
     r"(?P<tail>[^\n]{0,40})",
 )
@@ -118,13 +118,16 @@ def salary_from_text(text: str) -> tuple[float | None, float | None, str | None]
     for m in _SALARY_TEXT_RE.finditer(text):
         lo = _num(m.group("lo"), m.group("lok"))
         hi = _num(m.group("hi"), m.group("hik") or (m.group("lok") if m.group("hi") else None))
-        if lo is None or lo < 100:          # "SGD 1" etc. is noise
-            continue
+        tail = m.group("tail") or ""
+        if re.match(r"\s*(?:million|billion|trillion|mil\b|bn\b|[mMbB]\b)", tail):
+            continue                        # company figures, not pay
+        if lo is None or (lo < 1000 and not m.group("lok")):
+            continue                        # "SGD 1" etc. is noise
         if hi is not None and hi < lo:
             lo, hi = hi, lo
         interval = None
         for pat, name in _TAIL_INTERVAL:
-            if pat.search(m.group("tail") or ""):
+            if pat.search(tail):
                 interval = name
                 break
         if interval is None:
@@ -180,6 +183,26 @@ def extract_skills(text: str, path: Path = SKILLS_FILE) -> list[str]:
 def canonical_skill(name: str) -> str:
     """Tidy a source-tagged skill (MCF tags are free text, mixed case)."""
     return re.sub(r"\s+", " ", name).strip()
+
+
+def strip_boilerplate(descriptions: list[str], share: float = 0.4,
+                      min_docs: int = 5) -> list[str]:
+    """Drop lines that recur across a company's listings ("About us", benefits, EEO text).
+
+    Lines that appear in more than `share` of the descriptions are removed, so skills are
+    extracted from the role-specific part only. Needs at least `min_docs` listings.
+    """
+    if len(descriptions) < min_docs:
+        return descriptions
+    from collections import Counter
+    norm = lambda ln: _NON_ALNUM.sub(" ", ln.lower()).strip()
+    counts = Counter()
+    for d in descriptions:
+        counts.update({norm(ln) for ln in d.splitlines() if len(ln) > 20})
+    limit = share * len(descriptions)
+    common = {ln for ln, n in counts.items() if n > limit}
+    return ["\n".join(ln for ln in d.splitlines() if norm(ln) not in common)
+            for d in descriptions]
 
 
 # ---------------------------------------------------------------- dedupe

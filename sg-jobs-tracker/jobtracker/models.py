@@ -34,4 +34,10 @@ class Job:
     skills_source: str = ""              # "tagged" or "extracted"
 
     company_uen: str | None = None       # Singapore business registration no. (MCF only)
+    industry: str = ""                   # employer's industry (MCF: SSIC description)
+    region: str = ""                     # MCF district region: Central, East, Islandwide, ...
+    min_years_experience: int | None = None
+    vacancies: int | None = None
+    applications: int | None = None      # MCF only: applicants so far
+    views: int | None = None             # MCF only: listing views so far
     raw_json: str | None = None          # original record, for re-parsing later

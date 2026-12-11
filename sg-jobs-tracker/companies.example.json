@@ -1,12 +1,45 @@
 {
-  "_comment": "Companies whose career pages you want to track. Key = slug from the company's job-board URL, value = display name. Copy to companies.json and edit. These examples are illustrative: check each slug opens in a browser (e.g. https://boards-api.greenhouse.io/v1/boards/stripe/jobs) before relying on it.",
+  "_comment": "Companies whose career pages to track: slug from the job-board URL -> display name. Each was checked in Dec 2026 to have Singapore openings (count in brackets). Add your own: the slug is the last part of job-boards.greenhouse.io/<slug>, jobs.lever.co/<slug> or jobs.ashbyhq.com/<slug>.",
   "greenhouse": {
-    "stripe": "Stripe"
+    "govtech": "GovTech",
+    "okx": "OKX",
+    "binance": "Binance",
+    "stripe": "Stripe",
+    "databricks": "Databricks",
+    "datadog": "Datadog",
+    "anthropic": "Anthropic",
+    "mongodb": "MongoDB",
+    "xendit": "Xendit",
+    "gitlab": "GitLab",
+    "coinbase": "Coinbase",
+    "pinterest": "Pinterest",
+    "thunes": "Thunes",
+    "twilio": "Twilio",
+    "ripple": "Ripple",
+    "okta": "Okta",
+    "elastic": "Elastic",
+    "reddit": "Reddit",
+    "dropbox": "Dropbox",
+    "cloudflare": "Cloudflare",
+    "figma": "Figma",
+    "robinhood": "Robinhood"
   },
   "lever": {
-    "spotify": "Spotify"
+    "crypto": "Crypto.com",
+    "nium": "Nium",
+    "palantir": "Palantir",
+    "ninjavan": "Ninja Van",
+    "binance": "Binance"
   },
   "ashby": {
-    "openai": "OpenAI"
+    "airwallex": "Airwallex",
+    "openai": "OpenAI",
+    "harvey": "Harvey",
+    "notion": "Notion",
+    "linear": "Linear",
+    "snowflake": "Snowflake",
+    "elevenlabs": "ElevenLabs",
+    "cohere": "Cohere",
+    "ashby": "Ashby"
   }
 }

@@ -39,10 +39,15 @@ def parse(r: dict) -> Job:
     salary = r.get("salary") or {}
     sal_type = (salary.get("type") or {}).get("salaryType") if isinstance(salary.get("type"), dict) \
         else salary.get("type")
+    if (meta.get("isHideSalary")):        # employer chose not to show pay; respect that
+        salary = {}
     address = r.get("address") or {}
-    location = "Overseas" if address.get("isOverseas") else "Singapore"
-    if address.get("postalCode"):
-        location += f" {address['postalCode']}"
+    regions = sorted({d.get("region") for d in address.get("districts") or []
+                      if isinstance(d, dict) and d.get("region")})
+    if address.get("isOverseas"):
+        location = address.get("overseasCountry") or "Overseas"
+    else:
+        location = "Singapore" + (f" {address['postalCode']}" if address.get("postalCode") else "")
 
     job = Job(
         source="mcf",
@@ -65,6 +70,13 @@ def parse(r: dict) -> Job:
         skills=sorted({canonical_skill(s) for s in _names(r.get("skills"), "skill")},
                       key=str.lower),
         skills_source="tagged",
+        industry=(r.get("postedCompany") or {}).get("ssicDescription2020")
+        or (r.get("postedCompany") or {}).get("ssicDescription") or "",
+        region=", ".join(regions),
+        min_years_experience=r.get("minimumYearsExperience"),
+        vacancies=r.get("numberOfVacancies"),
+        applications=meta.get("totalNumberJobApplication"),
+        views=meta.get("totalNumberOfView"),
         raw_json=json.dumps(r, ensure_ascii=False),
     )
     fill_monthly_sgd(job)
@@ -78,9 +90,13 @@ def fetch(
     page_size: int = 100,
     http_get: Callable[..., Any] = get_json,
     http_post: Callable[..., Any] = post_json,
+    progress: Callable[[int, int | None], None] | None = None,
 ) -> Iterator[Job]:
+    """Yield listings page by page. max_pages=0 means every page (~870 for all of MCF)."""
     use_post = False
-    for page in range(max_pages):
+    page = -1
+    while max_pages <= 0 or page + 1 < max_pages:
+        page += 1
         if not use_post:
             try:
                 data = http_get(f"{BASE}/jobs",
@@ -97,8 +113,11 @@ def fetch(
                 {"limit": page_size, "page": page},
             )
         results = (data or {}).get("results") or []
+        total = (data or {}).get("total")
+        if progress:
+            progress(page + 1, total)
         for r in results:
             if isinstance(r, dict) and (r.get("uuid") or (r.get("metadata") or {}).get("jobPostId")):
                 yield parse(r)
-        if len(results) < page_size:
+        if len(results) < page_size or (total is not None and (page + 1) * page_size >= total):
             break

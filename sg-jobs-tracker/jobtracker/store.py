@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS jobs (
     salary_min_monthly_sgd  REAL,
     salary_max_monthly_sgd  REAL,
     skills_source           TEXT,
+    industry                TEXT,
+    region                  TEXT,
+    min_years_experience    INTEGER,
+    vacancies               INTEGER,
+    applications            INTEGER,
+    views                   INTEGER,
     dedupe_key              TEXT NOT NULL,
     first_seen              TEXT NOT NULL,
     last_seen               TEXT NOT NULL,
@@ -70,12 +76,25 @@ def utcnow() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+# Columns added after the first version; created on older databases at open.
+_ADDED_COLUMNS = {
+    "industry": "TEXT", "region": "TEXT", "min_years_experience": "INTEGER",
+    "vacancies": "INTEGER", "applications": "INTEGER", "views": "INTEGER",
+}
+
+
 class Store:
-    def __init__(self, path: str | Path = "jobs.db"):
+    def __init__(self, path: str | Path = "jobs.db", keep_raw: bool = False):
+        self.keep_raw = keep_raw
         self.conn = sqlite3.connect(str(path))
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
+        self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.executescript(SCHEMA)
+        have = {r[1] for r in self.conn.execute("PRAGMA table_info(jobs)")}
+        for col, typ in _ADDED_COLUMNS.items():
+            if col not in have:
+                self.conn.execute(f"ALTER TABLE jobs ADD COLUMN {col} {typ}")
 
     def close(self) -> None:
         self.conn.close()
@@ -102,8 +121,9 @@ class Store:
                         employment_type, seniority, categories, salary_min, salary_max,
                         salary_currency, salary_interval, salary_is_estimate,
                         salary_min_monthly_sgd, salary_max_monthly_sgd, skills_source,
-                        dedupe_key, first_seen, last_seen, raw_json)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        industry, region, min_years_experience, vacancies, applications,
+                        views, dedupe_key, first_seen, last_seen, raw_json)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                     ON CONFLICT (source, source_id) DO UPDATE SET
                         title=excluded.title, company=excluded.company,
                         company_norm=excluded.company_norm, company_uen=excluded.company_uen,
@@ -118,6 +138,10 @@ class Store:
                         salary_min_monthly_sgd=excluded.salary_min_monthly_sgd,
                         salary_max_monthly_sgd=excluded.salary_max_monthly_sgd,
                         skills_source=excluded.skills_source,
+                        industry=excluded.industry, region=excluded.region,
+                        min_years_experience=excluded.min_years_experience,
+                        vacancies=excluded.vacancies, applications=excluded.applications,
+                        views=excluded.views,
                         dedupe_key=excluded.dedupe_key,
                         last_seen=excluded.last_seen, raw_json=excluded.raw_json
                     """,
@@ -128,8 +152,10 @@ class Store:
                         json.dumps(j.categories), j.salary_min, j.salary_max,
                         j.salary_currency, j.salary_interval, int(j.salary_is_estimate),
                         j.salary_min_monthly_sgd, j.salary_max_monthly_sgd,
-                        j.skills_source, dedupe_key(j.company, j.title), now, now,
-                        j.raw_json,
+                        j.skills_source, j.industry, j.region, j.min_years_experience,
+                        j.vacancies, j.applications, j.views,
+                        dedupe_key(j.company, j.title), now, now,
+                        j.raw_json if self.keep_raw else None,
                     ),
                 )
                 self.conn.execute(

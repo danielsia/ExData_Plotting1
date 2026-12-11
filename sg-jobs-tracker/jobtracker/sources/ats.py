@@ -25,13 +25,17 @@ from ..normalize import (
     is_singapore,
     normalize_interval,
     salary_from_text,
+    strip_boilerplate,
 )
 
 
-def _finish(job: Job) -> Job:
+def _finish(job: Job, skill_text: str | None = None) -> Job:
     """Shared post-processing: skills from text, salary from text if none given."""
-    job.skills = extract_skills(f"{job.title}\n{job.description}")
+    text = job.description if skill_text is None else skill_text
+    job.skills = extract_skills(f"{job.title}\n{text}")
     job.skills_source = "extracted"
+    if job.salary_min == 0:
+        job.salary_min = None
     if job.salary_min is None and job.salary_max is None:
         lo, hi, interval = salary_from_text(job.description)
         if lo is not None:
@@ -48,7 +52,9 @@ def parse_greenhouse(r: dict, token: str, company: str) -> Job:
     office_txt = "; ".join(
         " ".join(x for x in (o.get("name"), o.get("location")) if x) for o in offices
     )
-    loc = (r.get("location") or {}).get("name") or office_txt
+    loc = (r.get("location") or {}).get("name") or ""
+    if office_txt and not is_singapore(loc) and is_singapore(office_txt):
+        loc = f"{loc} · {office_txt}" if loc else office_txt   # e.g. "Hybrid · Singapore"
     return _finish(Job(
         source="greenhouse",
         source_id=f"{token}:{r.get('id')}",
@@ -179,4 +185,20 @@ def fetch_ashby(board: str, company: str, *, singapore_only: bool = True,
             yield parse_ashby(r, board, company)
 
 
-FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby}
+def _without_boilerplate(jobs: Iterator[Job]) -> Iterator[Job]:
+    """Re-extract each board's skills after removing text shared across its listings."""
+    jobs = list(jobs)
+    for job, text in zip(jobs, strip_boilerplate([j.description for j in jobs])):
+        job.skills = extract_skills(f"{job.title}\n{text}")
+        yield job
+
+
+def _board(fetcher):
+    def run(slug: str, company: str, **kw) -> Iterator[Job]:
+        return _without_boilerplate(fetcher(slug, company, **kw))
+    run.__name__ = fetcher.__name__
+    return run
+
+
+FETCHERS = {"greenhouse": _board(fetch_greenhouse), "lever": _board(fetch_lever),
+            "ashby": _board(fetch_ashby)}
