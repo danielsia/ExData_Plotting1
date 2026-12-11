@@ -4,3 +4,7 @@ __pycache__/
 *.csv
 fetch.log
 companies.json
+*.db-wal
+*.db-shm
+*.db-journal
+app/
