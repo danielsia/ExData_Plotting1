@@ -1,0 +1,28 @@
+{
+  "target": {
+    "title": "",
+    "description_file": "target_job.txt"
+  },
+  "sources": {
+    "mycareersfuture": {
+      "enabled": true,
+      "queries": [],
+      "pages_per_query": 1
+    },
+    "greenhouse": ["airbnb", "anthropic", "asana", "cloudflare", "coinbase", "databricks", "datadog",
+                   "discord", "dropbox", "figma", "gitlab", "lyft", "okta", "pinterest", "reddit",
+                   "robinhood", "stripe", "twilio"],
+    "lever": ["palantir", "spotify", "binance"],
+    "ashby": ["openai", "notion", "ramp", "linear", "perplexity", "cohere", "snowflake", "deel"]
+  },
+  "filters": {
+    "locations": [],
+    "require_any_title_keywords": [],
+    "exclude_title_keywords": ["intern", "internship", "new grad"],
+    "max_age_days": 30
+  },
+  "min_score": 15,
+  "max_results": 25,
+  "output_dir": "digests",
+  "state_file": "seen_jobs.json"
+}
