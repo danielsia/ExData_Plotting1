@@ -41,6 +41,16 @@ class HelperTests(unittest.TestCase):
         old = job(5, "Data Scientist", "", posted=TODAY - dt.timedelta(days=45))
         self.assertFalse(ja.passes_filters(old, f, TODAY))
 
+    def test_title_keywords_match_whole_words(self):
+        f = {"exclude_title_keywords": ["intern"], "require_any_title_keywords": ["program"]}
+        self.assertTrue(ja.passes_filters(job(1, "International Programmes Manager", ""), f, TODAY))
+        self.assertFalse(ja.passes_filters(job(2, "Programs Intern", ""), f, TODAY))
+
+    def test_salary_formatting(self):
+        self.assertEqual(ja._salary("SGD", 8000, 9000, "Monthly"), "SGD 8,000–9,000 Monthly")
+        self.assertEqual(ja._salary("SGD", None, 9000, "Monthly"), "SGD 9,000 Monthly")
+        self.assertEqual(ja._salary("SGD", None, None, "Monthly"), "")
+
 
 class ScorerTests(unittest.TestCase):
     def test_similar_job_outranks_unrelated(self):
@@ -54,6 +64,16 @@ class ScorerTests(unittest.TestCase):
         s2, _ = scorer.score(unrelated)
         self.assertGreater(s1, s2)
         self.assertTrue(terms)
+
+    def test_key_phrases_raise_score_and_are_reported_first(self):
+        a = job(1, "Policy Programs Manager", "Lead our AI literacy programmes with governments across APAC.")
+        b = job(2, "Policy Programs Manager", "Lead our programmes with partners.")
+        corpus = [f"{j.title} {j.description}" for j in (a, b)]
+        scorer = ja.Scorer("Policy Programs Manager", TARGET, corpus, {"ai literacy": 3, "apac": 1})
+        sa, terms = scorer.score(a)
+        sb, _ = scorer.score(b)
+        self.assertGreater(sa, sb)
+        self.assertEqual(terms[:2], ["ai literacy", "apac"])
 
 
 class RunTests(unittest.TestCase):

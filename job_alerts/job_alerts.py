@@ -93,41 +93,38 @@ def parse_date(value) -> dt.date | None:
 # Sources
 # --------------------------------------------------------------------------- #
 
-def fetch_mycareersfuture(cfg: dict) -> list[Job]:
-    """Singapore government job portal. One search per query, newest first."""
+def fetch_mycareersfuture(query: str, pages: int = 1) -> list[Job]:
+    """Singapore government job portal: one search, newest first."""
     jobs: dict[str, Job] = {}
     per_page = 100
-    for query in cfg.get("queries", []):
-        for page in range(int(cfg.get("pages_per_query", 1))):
-            params = urllib.parse.urlencode({
-                "search": query, "limit": per_page, "page": page, "sortBy": "new_posting_date",
-            })
-            data = get_json(f"https://api.mycareersfuture.gov.sg/v2/jobs?{params}")
-            results = data.get("results", [])
-            for r in results:
-                meta = r.get("metadata") or {}
-                company = (r.get("hiringCompany") or r.get("postedCompany") or {}).get("name", "")
-                districts = (r.get("address") or {}).get("districts") or []
-                location = ", ".join(d.get("location", "") for d in districts) or "Singapore"
-                sal = r.get("salary") or {}
-                salary = ""
-                if sal.get("minimum") or sal.get("maximum"):
-                    kind = (sal.get("type") or {}).get("salaryType", "")
-                    salary = f"SGD {sal.get('minimum', '?'):,}–{sal.get('maximum', '?'):,} {kind}".strip()
-                skills = " ".join(s.get("skill", "") for s in r.get("skills") or [])
-                jobs[r["uuid"]] = Job(
-                    source="mycareersfuture",
-                    id=r["uuid"],
-                    title=r.get("title", ""),
-                    company=company,
-                    location=f"Singapore ({location})" if location != "Singapore" else location,
-                    url=meta.get("jobDetailsUrl") or f"https://www.mycareersfuture.gov.sg/job/{r['uuid']}",
-                    description=strip_html(r.get("description")) + " " + skills,
-                    posted=parse_date(meta.get("newPostingDate") or meta.get("createdAt")),
-                    salary=salary,
-                )
-            if len(results) < per_page:
-                break
+    for page in range(int(pages)):
+        params = urllib.parse.urlencode({
+            "search": query, "limit": per_page, "page": page, "sortBy": "new_posting_date",
+        })
+        data = get_json(f"https://api.mycareersfuture.gov.sg/v2/jobs?{params}")
+        results = data.get("results", [])
+        for r in results:
+            meta = r.get("metadata") or {}
+            company = (r.get("hiringCompany") or r.get("postedCompany") or {}).get("name", "")
+            districts = (r.get("address") or {}).get("districts") or []
+            location = ", ".join(d.get("location", "") for d in districts) or "Singapore"
+            sal = r.get("salary") or {}
+            salary = _salary("SGD", sal.get("minimum"), sal.get("maximum"),
+                             (sal.get("type") or {}).get("salaryType", ""))
+            skills = " ".join(s.get("skill", "") for s in r.get("skills") or [])
+            jobs[r["uuid"]] = Job(
+                source="mycareersfuture",
+                id=r["uuid"],
+                title=r.get("title", ""),
+                company=company,
+                location=f"Singapore ({location})" if location != "Singapore" else location,
+                url=meta.get("jobDetailsUrl") or f"https://www.mycareersfuture.gov.sg/job/{r['uuid']}",
+                description=strip_html(r.get("description")) + " " + skills,
+                posted=parse_date(meta.get("newPostingDate") or meta.get("createdAt")),
+                salary=salary,
+            )
+        if len(results) < per_page:
+            break
     return list(jobs.values())
 
 
@@ -169,9 +166,15 @@ def fetch_lever(company: str) -> list[Job]:
 
 
 def _lever_salary(rng) -> str:
-    if not rng or not rng.get("min"):
+    rng = rng or {}
+    return _salary(rng.get("currency", ""), rng.get("min"), rng.get("max"), rng.get("interval", ""))
+
+
+def _salary(currency: str, lo, hi, period: str) -> str:
+    if not lo and not hi:
         return ""
-    return f"{rng.get('currency', '')} {rng['min']:,}–{rng.get('max', 0):,} {rng.get('interval', '')}".strip()
+    amount = "–".join(f"{v:,}" for v in (lo, hi) if v)
+    return " ".join(x for x in (currency, amount, period) if x)
 
 
 def fetch_ashby(board: str) -> list[Job]:
@@ -201,8 +204,10 @@ def fetch_all(sources: dict) -> tuple[list[Job], list[str]]:
     """Fetch every configured source in parallel. Returns (jobs, error messages)."""
     tasks = []
     mcf = sources.get("mycareersfuture") or {}
-    if mcf.get("enabled", True) and mcf.get("queries"):
-        tasks.append(("mycareersfuture", fetch_mycareersfuture, mcf))
+    if mcf.get("enabled", True):
+        pages = mcf.get("pages_per_query", 1)
+        for q in mcf.get("queries", []):
+            tasks.append((f"mycareersfuture '{q}'", lambda q, p=pages: fetch_mycareersfuture(q, p), q))
     for b in sources.get("greenhouse", []):
         tasks.append((f"greenhouse/{b}", fetch_greenhouse, b))
     for c in sources.get("lever", []):
@@ -239,15 +244,57 @@ we're you'll you're it's what's who's that's
 """.split())
 
 _TOKEN_RE = re.compile(r"[a-z][a-z0-9+#]*(?:\.[a-z0-9]+)?")
+_SPELLING = {"programme": "program", "programmes": "program", "organisation": "organization",
+             "organisations": "organization", "localise": "localize", "localised": "localized",
+             "prioritise": "prioritize", "behaviour": "behavior", "centre": "center"}
+
+
+def _normalize(word: str) -> str:
+    """Fold British spellings and simple plurals so 'programmes' matches 'program'."""
+    word = _SPELLING.get(word, word)
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 5 and word.endswith(("sses", "shes", "ches", "xes")):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
+def words(text: str) -> list[str]:
+    return [_normalize(w) for w in _TOKEN_RE.findall(text.lower()) if w not in STOPWORDS and len(w) > 1]
 
 
 def tokenize(text: str) -> list[str]:
-    words = [w for w in _TOKEN_RE.findall(text.lower()) if w not in STOPWORDS and len(w) > 1]
-    return words + [f"{a} {b}" for a, b in zip(words, words[1:])]
+    """Unigrams plus bigrams of the normalized, stopword-free words."""
+    w = words(text)
+    return w + [f"{a} {b}" for a, b in zip(w, w[1:])]
+
+
+def parse_key_phrases(raw) -> dict[str, float]:
+    """Accept ["ai literacy", ...] or {"ai literacy": 3, ...}; return normalized phrase -> weight."""
+    items = raw.items() if isinstance(raw, dict) else ((p, 1.0) for p in raw or [])
+    out = {}
+    for phrase, weight in items:
+        norm = " ".join(words(phrase))
+        if norm:
+            out[norm] = float(weight)
+    return out
 
 
 class Scorer:
-    def __init__(self, target_title: str, target_text: str, corpus: list[str]):
+    """Scores a job 0-100 against the target.
+
+    Components, each scaled to 0..1:
+      text    TF-IDF cosine of the whole listing vs. the target description (0.30 or more counts as full)
+      title   share of the target title's words (weighted by rarity) found in the listing's title
+      phrases weighted share of the configured key phrases found in the listing (half of them counts as full)
+    """
+
+    COS_FULL = 0.30
+    PHRASES_FULL = 0.5
+
+    def __init__(self, target_title: str, target_text: str, corpus: list[str], key_phrases=None):
         docs = [Counter(tokenize(t)) for t in corpus]
         n = len(docs) + 1
         df = Counter()
@@ -258,54 +305,81 @@ class Scorer:
         self.idf = {t: math.log((1 + n) / (1 + c)) + 1 for t, c in df.items()}
         self.target_vec = self._vec(target)
         self.target_norm = _norm(self.target_vec)
-        self.title_tokens = set(tokenize(target_title))
+        self.title_words = set(words(target_title))
+        self.phrases = parse_key_phrases(key_phrases)
+        raw = key_phrases.keys() if isinstance(key_phrases, dict) else (key_phrases or [])
+        self.phrase_labels = {" ".join(words(p)): p for p in raw}
+        if self.phrases:
+            self.weights = {"text": 0.40, "title": 0.25, "phrases": 0.35}
+        else:
+            self.weights = {"text": 0.65, "title": 0.35, "phrases": 0.0}
 
     def _vec(self, counts: Counter) -> dict[str, float]:
         return {t: (1 + math.log(c)) * self.idf.get(t, 1.0) for t, c in counts.items()}
 
-    def score(self, job: Job) -> tuple[float, list[str]]:
+    def components(self, job: Job) -> tuple[dict[str, float], list[str], list[str]]:
         vec = self._vec(Counter(tokenize(f"{job.title} {job.title} {job.description}")))
         norm = _norm(vec)
-        if not norm or not self.target_norm:
-            return 0.0, []
         overlap = {t: vec[t] * self.target_vec[t] for t in vec.keys() & self.target_vec.keys()}
-        cosine = sum(overlap.values()) / (norm * self.target_norm)
+        cosine = sum(overlap.values()) / (norm * self.target_norm) if norm and self.target_norm else 0.0
 
-        title_sim = 0.0
-        if self.title_tokens:
-            jt = set(tokenize(job.title))
-            title_sim = len(jt & self.title_tokens) / len(self.title_tokens | jt) if jt else 0.0
+        title = 0.0
+        if self.title_words:
+            jt = set(words(job.title))
+            total = sum(self.idf.get(w, 1.0) for w in self.title_words)
+            title = sum(self.idf.get(w, 1.0) for w in self.title_words & jt) / total
 
-        top = [t for t, _ in sorted(overlap.items(), key=lambda kv: -kv[1])]
-        # prefer phrases; drop single words already covered by a shown phrase
-        shown: list[str] = []
-        for t in top:
-            if " " not in t and any(t in s.split() for s in shown):
+        found: list[str] = []
+        phrases = 0.0
+        if self.phrases:
+            text = " " + " ".join(words(f"{job.title} {job.description}")) + " "
+            found = sorted((p for p in self.phrases if f" {p} " in text), key=lambda p: -self.phrases[p])
+            share = sum(self.phrases[p] for p in found) / sum(self.phrases.values())
+            phrases = min(1.0, share / self.PHRASES_FULL)
+
+        comps = {"text": min(1.0, cosine / self.COS_FULL), "title": title, "phrases": phrases}
+        top_terms = [t for t, _ in sorted(overlap.items(), key=lambda kv: -kv[1])]
+        return comps, found, top_terms
+
+    def score(self, job: Job) -> tuple[float, list[str]]:
+        comps, found, top_terms = self.components(job)
+        total = sum(self.weights[k] * v for k, v in comps.items())
+        shown = [self.phrase_labels.get(p, p) for p in found[:6]]
+        covered = set(found[:6])
+        for t in top_terms:                    # pad with the strongest overlapping description terms
+            if len(shown) >= 8:
+                break
+            tw = set(t.split())
+            if any(tw <= set(s.split()) or set(s.split()) <= tw for s in covered):
                 continue
             shown.append(t)
-            if len(shown) == 6:
-                break
-        return round(100 * (0.7 * cosine + 0.3 * title_sim), 1), shown
+            covered.add(t)
+        return round(100 * total, 1), shown
 
 
 def _norm(vec: dict[str, float]) -> float:
     return math.sqrt(sum(v * v for v in vec.values()))
 
 
+
 # --------------------------------------------------------------------------- #
 # Filtering, state, output
 # --------------------------------------------------------------------------- #
 
+def has_phrase(text: str, phrase: str) -> bool:
+    """Whole-word match on normalized words: 'intern' doesn't hit 'International', 'program' hits 'Programmes'."""
+    p = " ".join(words(phrase))
+    return bool(p) and f" {p} " in " " + " ".join(words(text)) + " "
+
+
 def passes_filters(job: Job, f: dict, today: dt.date) -> bool:
-    title = job.title.lower()
-    loc = job.location.lower()
-    if any(k.lower() in title for k in f.get("exclude_title_keywords", [])):
+    if any(has_phrase(job.title, k) for k in f.get("exclude_title_keywords", [])):
         return False
     req = f.get("require_any_title_keywords", [])
-    if req and not any(k.lower() in title for k in req):
+    if req and not any(has_phrase(job.title, k) for k in req):
         return False
     locs = f.get("locations", [])
-    if locs and not any(l.lower() in loc for l in locs):
+    if locs and not any(l.lower() in job.location.lower() for l in locs):
         return False
     max_age = f.get("max_age_days")
     if max_age and job.posted and (today - job.posted).days > max_age:
@@ -390,7 +464,7 @@ def run(cfg: dict, base: Path, use_state: bool = True, top: int | None = None,
     fetched = len(jobs)
 
     filtered = [j for j in jobs if passes_filters(j, cfg.get("filters", {}), today)]
-    scorer = Scorer(title, text, [f"{j.title} {j.description}" for j in jobs])
+    scorer = Scorer(title, text, [f"{j.title} {j.description}" for j in jobs], cfg.get("key_phrases"))
     for j in filtered:
         j.score, j.matched_terms = scorer.score(j)
     matches = sorted((j for j in filtered if j.score >= cfg.get("min_score", 0)),

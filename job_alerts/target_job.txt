@@ -1,3 +1,45 @@
-# Paste the full text of the job you want to match below this line
-# (responsibilities, minimum and preferred qualifications).
-# Lines starting with "#" are ignored.
+# Target job: Meta, APAC Policy Programs Manager, AI and Wearables
+# (metacareers.com job 1638723163769070). Lines starting with "#" are ignored.
+
+Meta is looking for an APAC Policy Programs Manager to join our Asia-Pacific Policy Programs and Campaigns team. As part of Meta's Global Public Policy organization, the team develops programs and partnerships that demonstrate the value of our technologies and the opportunities they create for people, businesses and communities across the region.
+
+You will lead two connected priorities: 1/ Showcasing Meta's AI and innovation contributions across APAC through thought leadership, tentpole moments, roadshows, compelling collateral and practical resources; and 2/ Advancing our regional AI literacy program to help people understand AI, unlock its value and use it confidently and responsibly.
+
+You will turn regional strategy into locally relevant programs, working with country policy teams, governments, academics, non-profits, and other partners. We are looking for a strategic, creative operator who can translate complex topics into accessible experiences and resources, build strong partnerships and manage multiple fast-moving projects from concept to delivery.
+
+This role combines storytelling and experiential programming with sustained investment in skills, making the opportunities of AI and innovation tangible and accessible across APAC.
+
+This position reports to the Director of Policy Programs and Campaigns, APAC.
+
+Policy Programs Manager, AI and Wearables Responsibilities
+Develop and deliver a regional program plan that brings Meta's AI and innovation leadership and contributions to life through flagship events, tentpole moments, roadshows and partner-led activations aligned with local policy priorities. This should build on existing programmatic investments and partnerships such as Meta's Small Business Growth Academy, developer-focused programs and community-focused wearables partnerships
+Lead the end-to-end development of these experiences, from concept, audience and agenda design to demonstrations, speaker preparation, production, and follow-up, showing how people, small businesses, and communities can participate in and benefit from technological progress
+Create thought leadership and compelling case studies, local proof points, presentations, briefing materials and other collateral that communicates the practical value of AI and innovation to policymakers and wider stakeholders, in partnership with existing small businesses, AI and wearables program owners
+Build reusable toolkits, event formats and resources that enable country teams and partners to deliver locally relevant programs at scale, adapting content to different languages, cultural contexts and levels of familiarity with AI
+Lead the continued development, implementation and expansion of Meta's APAC AI literacy program, setting regional priorities with country teams and identifying opportunities to strengthen existing programs and extend their reach
+Manage partnerships with educational institutions, academics, non-profits, governments, and community organizations to develop, localize, and deliver practical AI literacy curricula, workshops, and learning resources
+Support partner-led, platform-agnostic learning that helps people understand AI, write effective prompts, evaluate AI-generated content and use AI responsibly in daily life, learning and work
+Design scalable delivery approaches, including facilitator training and partner toolkits, that build local capacity and reach communities with different learning needs and levels of access to technology
+Work closely with policy, communications, marketing, product, and research teams to align programs, messaging, and stakeholder engagement
+Manage project plans, budgets, agencies, and delivery partners to execute high-quality programs on time
+Define and track program outcomes, including participant reach, learning outcomes, partner capacity, and stakeholder engagement
+
+Minimum Qualifications
+Bachelor's degree in Public Policy, Public Affairs, Communications or a related field
+7+ years of relevant experience in public policy, public affairs, or policy program management
+Experience in developing and delivering programs across multiple countries in the Asia-Pacific
+Experience managing events, campaigns, or educational programs from concept through execution, including external partners and multiple work streams
+Experience drafting clear, compelling internal and external materials that communicate complex technology or policy topics to non-specialist audiences
+Experience managing project plans, timelines, and budgets across multiple concurrent workstreams, with attention to detail and the ability to prioritize based on impact and deadlines
+Experience building collaborative relationships with internal and external stakeholders at all levels of seniority, including governments, partners, and cross-functional teams
+Knowledge of technology policy, an understanding of AI's opportunities and limitations, and the ability to translate strategy into creative, practical programs
+
+Preferred Qualifications
+Experience leading multi-market research or program evaluation and translating findings into actionable resources and recommendations
+Experience in producing technology showcases, roadshows or multi-market policy campaigns
+Demonstrated ongoing AI skill development (e.g., prompt/context engineering, agent orchestration) and staying current with emerging AI technologies
+Experience adhering to and implementing responsible, ethical AI practices (e.g., risk assessment, bias mitigation, quality and accuracy reviews)
+Experience working on AI literacy, digital skills, responsible technology use or innovation-focused programs
+Experience in developing educational resources, localizing curricula, or building partner-led training programs
+Demonstrated ability to integrate AI tools to optimize/redesign workflows and drive measurable impact (e.g., efficiency gains, quality improvements)
+Experience working with governments, academic institutions, non-profits or community organizations across the APAC region
