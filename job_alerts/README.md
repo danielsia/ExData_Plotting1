@@ -55,15 +55,18 @@ To track a different role:
 
 ## Running it daily
 
-`.github/workflows/job-alerts.yml` runs every day at 00:17 UTC (08:17 in Singapore). Each run:
+A Claude scheduled task, "Daily job alerts", runs every day at 08:17 Singapore time. Each run starts a
+new Claude session that:
 
-- commits `digests/<date>.md` and `seen_jobs.json`, and
-- opens a GitHub issue titled "Job matches <date>" when there are new matches. GitHub emails you about
-  the new issue.
+1. checks out the `claude/adoring-cannon-slvuz6` branch of this repository,
+2. runs `python3 job_alerts.py`,
+3. commits `digests/<date>.md` and `seen_jobs.json` back to that branch, so the next run skips
+   listings already sent, and
+4. replies with the day's matches and sends a push notification to the Claude app.
 
-GitHub runs scheduled workflows **only on the repository's default branch**, so the workflow starts
-running once this code is merged there. You can also trigger it by hand from the Actions tab
-(`workflow_dispatch`).
+To change the schedule, pause it or delete it, open Scheduled tasks in the Claude app, or ask Claude.
+To change what it matches, edit `config.json` and `target_job.txt` on the branch. The next run uses the
+new settings.
 
 ## Tests
 
