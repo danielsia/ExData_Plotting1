@@ -56,17 +56,25 @@ To track a different role:
 ## Running it daily
 
 A Claude scheduled task, "Daily job alerts", runs every day at 08:17 Singapore time. Each run starts a
-new Claude session that:
+new Claude session that clones this branch (`claude/adoring-cannon-slvuz6`), runs
 
-1. checks out the `claude/adoring-cannon-slvuz6` branch of this repository,
-2. runs `python3 job_alerts.py`,
-3. commits `digests/<date>.md` and `seen_jobs.json` back to that branch, so the next run skips
-   listings already sent, and
-4. replies with the day's matches and sends a push notification to the Claude app.
+```bash
+python3 job_alerts.py --no-state --posted-yesterday --stdout
+```
 
-To change the schedule, pause it or delete it, open Scheduled tasks in the Claude app, or ask Claude.
-To change what it matches, edit `config.json` and `target_job.txt` on the branch. The next run uses the
-new settings.
+and replies with the matches. You also get a push notification in the Claude app.
+
+`--posted-yesterday` keeps only listings posted the day before. Because the task runs once a day,
+each listing appears in exactly one digest, and nothing has to be saved between runs. A new posting
+reaches you the morning after it goes up. A listing that is reposted gets a new date, so it can
+appear again. If a run is missed, listings posted on the day before it aren't reported.
+
+To change the schedule, pause it or delete it, use Scheduled tasks in the Claude app, or ask Claude.
+To change what it matches, edit `config.json` and `target_job.txt` on this branch and push. The next
+run uses the new settings.
+
+For a manual run that remembers what it already showed you, run `python3 job_alerts.py`. It writes
+`digests/<date>.md` and updates `seen_jobs.json`.
 
 ## Tests
 

@@ -105,6 +105,12 @@ class RunTests(unittest.TestCase):
         state = json.loads((self.base / "seen_jobs.json").read_text())
         self.assertEqual(set(state), {"test:1", "test:2"})
 
+    def test_posted_yesterday_keeps_only_yesterdays_listings(self):
+        self.jobs[0].posted = TODAY - dt.timedelta(days=1)
+        md, new = self._run(use_state=False, posted_yesterday=True)
+        self.assertEqual([j.id for j in new], ["1"])
+        self.assertIn("posted on 2026-12-15", md)
+
     def test_no_state_mode_leaves_no_file(self):
         self._run(use_state=False)
         self.assertFalse((self.base / "seen_jobs.json").exists())

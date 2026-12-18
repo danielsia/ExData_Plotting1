@@ -405,8 +405,9 @@ def render_markdown(jobs: list[Job], cfg: dict, today: dt.date, stats: dict, err
         f"# Job matches for “{title}” — {today.isoformat()}",
         "",
         f"{len(jobs)} new match(es) · {stats['fetched']} listings scanned · "
-        f"{stats['filtered']} passed filters · {stats['already_seen']} already sent before · "
-        f"min score {cfg.get('min_score', 0)}",
+        f"{stats['filtered']} passed filters"
+        + (f" and were posted on {today - dt.timedelta(days=1)}" if stats.get("posted_yesterday") else "")
+        + f" · {stats['already_seen']} already sent before · min score {cfg.get('min_score', 0)}",
         "",
     ]
     if not jobs:
@@ -451,7 +452,12 @@ def load_target(cfg: dict, base: Path) -> tuple[str, str]:
 
 
 def run(cfg: dict, base: Path, use_state: bool = True, top: int | None = None,
-        today: dt.date | None = None) -> tuple[str, list[Job]]:
+        today: dt.date | None = None, posted_yesterday: bool = False) -> tuple[str, list[Job]]:
+    """Build the digest. With posted_yesterday, keep only listings posted the day before `today`.
+
+    That mode needs no seen-jobs file: run once a day and each listing appears in exactly one digest
+    (listings with no posting date are left out).
+    """
     today = today or dt.date.today()
     title, text = load_target(cfg, base)
 
@@ -464,6 +470,8 @@ def run(cfg: dict, base: Path, use_state: bool = True, top: int | None = None,
     fetched = len(jobs)
 
     filtered = [j for j in jobs if passes_filters(j, cfg.get("filters", {}), today)]
+    if posted_yesterday:
+        filtered = [j for j in filtered if j.posted == today - dt.timedelta(days=1)]
     scorer = Scorer(title, text, [f"{j.title} {j.description}" for j in jobs], cfg.get("key_phrases"))
     for j in filtered:
         j.score, j.matched_terms = scorer.score(j)
@@ -477,7 +485,8 @@ def run(cfg: dict, base: Path, use_state: bool = True, top: int | None = None,
     new = new[: top or cfg.get("max_results", 25)]
 
     md = render_markdown(new, cfg, today, {"fetched": fetched, "filtered": len(filtered),
-                                            "already_seen": already}, errors)
+                                            "already_seen": already, "posted_yesterday": posted_yesterday},
+                         errors)
     if use_state:
         for j in new:
             seen[j.key] = today.isoformat()
@@ -489,6 +498,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(HERE / "config.json"))
     ap.add_argument("--no-state", action="store_true", help="don't read or update the seen-jobs file")
+    ap.add_argument("--posted-yesterday", action="store_true",
+                    help="only listings posted yesterday; with --no-state, a daily run never repeats a listing")
     ap.add_argument("--top", type=int, help="override max_results")
     ap.add_argument("--out", help="digest path (default: <output_dir>/YYYY-MM-DD.md)")
     ap.add_argument("--stdout", action="store_true", help="print the digest instead of writing a file")
@@ -497,7 +508,7 @@ def main(argv=None) -> int:
     cfg_path = Path(args.config).resolve()
     cfg = json.loads(cfg_path.read_text())
     base = cfg_path.parent
-    md, new = run(cfg, base, use_state=not args.no_state, top=args.top)
+    md, new = run(cfg, base, use_state=not args.no_state, top=args.top, posted_yesterday=args.posted_yesterday)
 
     if args.stdout:
         print(md)
